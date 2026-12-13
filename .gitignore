@@ -1,0 +1,30 @@
+# 建置、試算及成片
+/build/
+/work/
+/output/
+
+# 自訂輸出路徑產生的原始影格、取樣紀錄與未完成檔案
+*.rgba
+*.f32le
+*.sampling
+*.part
+*.part.*
+/*.mp4
+/*.mov
+/*.wav
+/*.bin
+
+# C++ 和 Metal 編譯產物
+*.o
+*.dSYM/
+*.air
+*.metallib
+
+# macOS 與開發環境的本機設定
+.DS_Store
+._*
+xcuserdata/
+*.xcuserstate
+.env
+.env.*
+!.env.example
