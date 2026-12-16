@@ -1,6 +1,6 @@
 #!/bin/zsh
 set -euo pipefail
-cd "${0:A:h:h}"
+cd "${0:A:h:h:h}"
 make -s build/check
 mkdir -p work/validation
 if (( $# == 0 )); then

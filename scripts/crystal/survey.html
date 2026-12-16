@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>晶洞空間檢視 · Crystal Depths</title>
+<style>
+:root{color-scheme:dark;--paper:#091316;--tile:#0d1b1f;--line:#2a4044;--muted:#acc0be;--ink:#f3f1e8;--jade:#91e6d9;--sun:#ffd98e;--pink:#ff95b7;--orange:#ff9a64;--red:#ff8670}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,'PingFang TC',sans-serif}
+main{max-width:1900px;margin:auto;padding:24px clamp(14px,3.3vw,64px) 30px}
+h1,h2,p{margin:0}h1{font:clamp(21px,2.1vw,39px)/1.2 Baskerville,Georgia,serif;letter-spacing:.11em}
+h2{font-size:23px;letter-spacing:.05em;font-weight:550}
+header,.logo,.row,nav,footer,.flow,.switches,aside section>div,aside label,.facts{display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px}
+header,footer,aside section>div,aside label,.facts,.row{justify-content:space-between}
+.logo{align-items:baseline}.logo span,.code,output,b,.num{font:13px/1.4 ui-monospace,Menlo,monospace;letter-spacing:.035em}
+.logo span,.code,.num{color:var(--jade);letter-spacing:.18em}
+.logo small{color:var(--muted);letter-spacing:.1em}
+a,button,input{font:inherit;color:inherit;text-decoration:none}
+a{color:var(--muted);border-bottom:1px solid var(--line)}
+a:hover,button:hover{color:var(--jade)}
+a:focus-visible,button:focus-visible,input:focus-visible,canvas:focus-visible{outline:2px solid var(--jade);outline-offset:3px}
+button{display:inline-flex;justify-content:center;align-items:center;text-align:center;cursor:pointer;border:1px solid var(--line);border-radius:5px;background:none;padding:6px 12px}
+button[aria-pressed=true]{background:var(--jade);color:var(--paper);border-color:var(--jade);font-weight:580}
+button:hover{border-color:var(--jade)}
+nav{gap:9px;padding:17px 0;margin-top:17px;border-top:1px solid var(--line)}
+nav button{padding:7px 17px;color:#c4d3d1}.switches{gap:7px}
+#reset{margin-left:auto}
+#reset,.jump{font-size:14px;border:none;color:var(--muted)}
+#reset:hover,.jump:hover{color:var(--ink)}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) clamp(276px,22vw,355px);gap:28px}
+.stage{min-width:0}
+#scene{position:relative;width:100%;height:clamp(456px,calc(100dvh - 325px),1070px);background:#0e1b20;overflow:hidden;border:1px solid var(--line);border-radius:4px}
+canvas{position:absolute;top:0;left:0;width:100%;height:100%;display:block}
+#geo{touch-action:none;cursor:grab}#geo:active{cursor:grabbing}#overlay{pointer-events:none}
+.badge{font:13px/1.4 ui-monospace,Menlo,monospace;position:absolute;top:14px;left:15px;padding:5px 9px;letter-spacing:.07em;color:var(--jade);background:#091316dd;pointer-events:none;border-radius:2px}
+#zoom{position:absolute;right:12px;top:12px;display:flex;gap:6px}
+#zoom button{width:35px;height:34px;background:#091316dc;padding:0;font-size:19px}
+#hint{color:var(--muted);font-size:13px;margin-top:10px}
+#hint .code{letter-spacing:.04em}
+#fallback{display:flex;align-items:center;justify-content:center;width:100%;height:100%;padding:16px;position:relative;background:var(--tile)}
+#fallback img{max-width:100%;max-height:100%}
+[hidden]{display:none!important}
+aside{display:flex;flex-direction:column;gap:18px}
+aside .code{display:block;font-size:11px;margin-bottom:2px}
+aside p,footer{font-size:14px;color:var(--muted)}
+aside section{padding-top:14px;border-top:1px solid var(--line)}
+#explain{margin-top:6px;max-width:36em}
+#stats{display:grid;gap:7px;margin-top:14px}
+b{font-size:15px;letter-spacing:.015em;color:var(--sun)}
+.facts{color:var(--muted);font-size:14px;padding:1px 0}
+aside label{font-size:14px;cursor:pointer;gap:5px}
+aside label span{display:flex;align-items:center;gap:11px}
+i{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--color)}
+aside h3{font-size:15px;font-weight:570;margin:0}
+input[type=checkbox]{width:17px;height:17px;accent-color:var(--jade);cursor:pointer;margin:0}
+input[type=range]{display:block;border:0;accent-color:var(--jade);cursor:pointer;width:100%;margin:0;min-width:0;height:23px}
+#layers{display:grid;grid-template-columns:1fr;gap:9px;margin-top:11px}
+.cuts{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;margin-top:10px}
+#rays:not([hidden]){display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:13px}
+#rays button{font-size:14px;padding:6px 0}
+#solo{color:var(--sun);border-color:#816338;width:100%;margin-top:14px;font-size:14px}
+#solo:hover{border-color:var(--sun)}
+#solo[aria-pressed=true]{background:var(--sun);color:var(--paper)}
+#playbar{display:grid;grid-template-columns:auto minmax(45px,1fr) auto;align-items:center;margin-top:18px;gap:14px}
+#time{accent-color:var(--pink)}#frame{color:var(--pink);font-size:14px}
+#playbar .switches{gap:1px}.jump{padding:3px 7px}
+footer{margin-top:21px;padding-top:15px;border-top:1px solid var(--line);font-size:13px}
+@media(max-width:1030px){main{padding:16px 20px 24px}.workspace{grid-template-columns:minmax(0,1fr) 250px;gap:18px}nav{gap:6px}nav button{padding:7px 10px}.logo{gap:12px}.logo small{display:none}#playbar{grid-template-columns:auto 1fr}#playbar .switches{grid-column:1/-1;justify-content:space-between}#scene{height:clamp(535px,calc(100dvh - 345px),850px)}}
+@media(max-width:820px){.workspace{grid-template-columns:minmax(0,1fr)}#scene{height:clamp(415px,61dvh,710px)}aside{display:grid;grid-template-columns:1fr 1fr;gap:17px}aside section{padding-top:0;border:0}aside .cuts{grid-column:1/-1}#slicing{grid-column:1/-1;border-top:1px solid var(--line);padding-top:12px}footer{font-size:12px}header{gap:10px}#layers{gap:6px}.flow{gap:14px}header a{font-size:13px}.code{font-size:12px}}
+@media(max-width:620px){main{padding:16px 13px}nav{display:grid;grid-template-columns:repeat(4,1fr);margin-top:12px;padding:11px 0;gap:5px}nav button,#reset{width:100%;font-size:13px;padding:7px 2px;min-width:0}#reset{margin:0}#scene{height:clamp(350px,51dvh,600px)}#hint{font-size:12px}#playbar{margin-top:9px;gap:7px 11px}#frame{font-size:12px}aside{grid-template-columns:minmax(0,1fr)}#layers{grid-template-columns:1fr 1fr;gap:12px 26px}aside section{border-top:1px solid var(--line);padding-top:12px}.badge{left:8px;top:9px;font-size:11px}#zoom{top:7px;right:7px}.logo{gap:4px 14px}.logo span{font-size:10px}.jump{padding:3px;font-size:13px}header .flow{gap:9px 14px}#stats{gap:3px}}
+#scene.camera{height:auto;aspect-ratio:16/9;min-height:152px;max-height:max(240px,calc(100dvh - 394px))}
+#scene.camera #geo,#scene.camera #geo:active{cursor:default}
+#scene.camera #badge{display:none}
+</style>
+<main>
+<header>
+  <div class="logo"><span>ASTRA / VII</span><h1>CRYSTAL DEPTHS</h1><small>晶洞空間檢視</small></div>
+  <div class="flow"><a href="Crystal-Depths-Shell.png" target="_blank">完整洞殼 ↗</a><a href="Crystal-Depths-Views.png" target="_blank">洞內三視圖 ↗</a><a href="Crystal-Depths-Section.png" target="_blank">天窗剖面 ↗</a><a href="Crystal-Depths-Support.png" target="_blank">逐線剖面 ↗</a><a href="Crystal-Depths-Aperture.png" target="_blank">片中天窗 ↗</a></div>
+</header>
+<nav aria-label="觀察角度">
+  <button data-mode="cut">天窗剖面</button><button data-mode="light">仰望洞口</button><button data-mode="top">俯視</button><button data-mode="face">正視</button><button data-mode="side">側視</button><button data-mode="shell">全景</button><button data-mode="camera">片中視角</button><button id="reset">重設視角</button>
+</nav>
+<div class="workspace">
+  <div class="stage">
+    <div id="scene">
+      <canvas id="geo" tabindex="0" aria-label="場景模型，可拖曳旋轉、用方向鍵轉動或加減鍵縮放"></canvas><canvas id="overlay" aria-hidden="true"></canvas>
+      <div class="badge" id="badge"></div>
+      <div id="zoom"><button id="plus" aria-label="拉近">＋</button><button id="minus" aria-label="拉遠">−</button></div>
+      <div id="fallback" hidden><img src="Crystal-Depths-Section.png" alt="天窗剖面圖，瀏覽器不支援 WebGL 時，可點選上方各圖檢視完整場景。"></div>
+    </div>
+    <div class="row" id="hint"><span id="help">拖曳旋轉　按住 Shift 拖曳平移　滾輪或雙指縮放</span><span class="code" id="scale"></span></div>
+    <div id="playbar">
+      <output id="frame" for="time"></output><input id="time" type="range" aria-label="攝影機影格" min="0" max="2399" value="1720">
+      <div class="switches"><button class="jump" data-frame="1080">18 s</button><button class="jump" data-frame="1440">24 s</button><button class="jump" data-frame="1720">28.67 s</button><button class="jump" data-frame="1860">31 s</button><button class="jump" data-frame="2399">終點</button></div>
+    </div>
+  </div>
+  <aside>
+    <div><span class="code" id="index"></span><h2 id="title"></h2><p id="explain"></p>
+      <div id="stats"></div>
+      <div id="rays" hidden role="group" aria-label="剖面位置"><button data-ray="0">中心線</button><button data-ray="1">中段晶稜</button><button data-ray="2">上段晶稜</button></div>
+      <button id="solo">沿日光看主晶</button>
+    </div>
+    <section>
+      <h3>顯示圖層</h3>
+      <div id="layers">
+        <label><span><i style="--color:#b2c0c9"></i>周圍岩層</span><input type="checkbox" id="stone" checked></label>
+        <label><span><i style="--color:#aca894"></i>外側山坡</span><input type="checkbox" id="hillside" checked></label>
+        <label><span><i style="--color:var(--orange)"></i>裂口斷面</span><input type="checkbox" id="rimRock" checked></label>
+        <label><span><i style="--color:var(--jade)"></i>晶體</span><input type="checkbox" id="gems" checked></label>
+        <label><span><i style="--color:var(--pink)"></i>鏡頭路徑</span><input type="checkbox" id="route" checked></label>
+        <label><span><i style="--color:#fff2cc"></i>光路與標示</span><input type="checkbox" id="labels" checked></label>
+      </div>
+    </section>
+    <section id="slicing">
+      <div><h3>裁切範圍</h3><label>啟用<input type="checkbox" id="clip" checked></label></div>
+      <div class="cuts" id="slab">
+        <label for="shift">平移切面<output id="offset"></output></label>
+        <input type="range" min="-35" max="35" step=".1" id="shift" value="0">
+        <label for="width">保留厚度<output id="size"></output></label>
+        <input type="range" min=".5" max="120" step=".01" id="width" value="5">
+      </div>
+    </section>
+  </aside>
+</div>
+<footer><span>全精度網格用於三視圖與遮擋量測。互動版使用簡化模型，顏色區分材質，未模擬動態水面、霧與折射。</span><span id="metric"></span></footer>
+</main>
+<script id="model" type="application/json">__SCENE__</script>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const scene=JSON.parse($('model').textContent)
+$('model').remove()
+const gl=$('geo').getContext('webgl2',{alpha:false,antialias:true,stencil:true})
+const ctx=$('overlay').getContext('2d')
+const sum=(a,b,k=1)=>a.map((x,i)=>x+b[i]*k)
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]
+const unit=a=>a.map(x=>x/Math.hypot(...a))
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
+const dist=(a,b)=>Math.hypot(...sum(a,b,-1))
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x))
+const round=x=>x.toFixed(2)+' m'
+const {sun,paths,origin,tip,base,rim:ring}=scene
+const up=[0,1,0],east=[1,0,0],north=[0,0,1]
+const sunAxis=unit([sun[2],0,-sun[0]])
+const sunny='#ffda8d',rose='#ff9ab7',mint='#95f4e1'
+const formatter=Intl.NumberFormat('zh-TW')
+const total=formatter.format(scene.count/3)
+$('metric').textContent='3D   /   '+total+' 個三角形'
+function bytes(text){
+  const raw=atob(text),a=new Uint8Array(raw.length)
+  for(let i=0;i<a.length;i++)a[i]=raw.charCodeAt(i)
+  return a
+}
+const track=new Float32Array(bytes(scene.track).buffer)
+function camera(f){
+  const get=i=>Array.from(track.subarray(f*16+i,f*16+i+3))
+  return {eye:get(0),u:get(4),v:get(8),w:get(12),tan:track[f*16+7]}
+}
+const vertex=`#version 300 es
+layout(location=0) in vec4 point;
+uniform vec3 center,axisX,axisY,axisZ,cut;
+uniform vec2 scale,range;
+uniform bool camera;
+uniform highp int cap;
+uniform ivec4 visible;
+out vec3 view;
+out float slab;
+flat out int kind;
+void main(){
+    if(cap!=0){
+        gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0.,1.);
+        view=vec3(0.);slab=0.;kind=0;
+        return;
+    }
+    vec3 pos=point.xyz/128.;
+    kind=int(point.w);
+    int index=kind==10?1:kind==31?2:kind>=32?3:0;
+    vec3 d=pos-center;
+    view=vec3(dot(d,axisX),dot(d,axisY),dot(d,axisZ));
+    slab=dot(pos,cut);
+    if(visible[index]==0)gl_Position=vec4(2.,2.,2.,1.);
+    else if(camera)gl_Position=vec4(view.xy*scale,view.z*1.00015-.060005,view.z);
+    else gl_Position=vec4(view.xy*scale,view.z/540.,1.);
+}`
+const fragment=`#version 300 es
+precision highp float;
+in vec3 view;
+in float slab;
+flat in int kind;
+uniform vec2 range;
+uniform highp int cap;
+out vec4 color;
+void main(){
+    if(cap!=0){
+        float hatch=step(16.,mod(gl_FragCoord.x-gl_FragCoord.y,18.));
+        vec3 ink=cap==1?vec3(.204,.275,.31):vec3(.27,.82,.76);
+        color=vec4(ink+.073*hatch,1.);
+        return;
+    }
+    vec3 n=normalize(cross(dFdx(view),dFdy(view)));
+    if(slab<range.x||slab>range.y)discard;
+    if(n.z>0.)n=-n;
+    float l=max(dot(n,vec3(-.42,.715,-.562)),0.);
+    float f=max(dot(n,vec3(.63,-.52,-.565)),0.);
+    float edge=pow(1.-clamp(-n.z,0.,1.),3.);
+    float shade=.31+.73*l+.19*f+.105*edge;
+    float blend=smoothstep(0.,110.,max(0.,view.z));
+    vec3 c=vec3(.46,.54,.60);
+    if(kind==0)c=vec3(.39,.47,.54);
+    if(kind==12)c=vec3(.63,.58,.52);
+    if(kind==31)c=vec3(.71,.69,.63);
+    if(kind==10)c=vec3(1.01,.49,.28);
+    if(kind>=32)c=kind==36?vec3(.25,.89,.79):vec3(.41,.68,.78);
+    c=shade*c+vec3(.015,.026,.035);
+    if(kind>=32)c+=vec3(.014,.090,.095);
+    if(kind==10)c+=vec3(.16,.07,.02);
+    c=mix(c,vec3(.07,.12,.15),.49*blend);
+    color=vec4(c,1.);
+}`
+let program,locations={},mode,selection,outside=false,selected=0
+const modes={
+  cut:{name:'日照剖面',code:'SOLAR SECTION',note:'切換光線，沿著它剖開山壁。斜線是剖面切到的實體。金線從洞外直達主晶，終點是完整網格的第一個交點。',center:sum(origin,paths[0][1]).map((x,i)=>i===1?27:x*.5),dir:sunAxis,span:[80,74],axis:sunAxis,start:dot(origin,sunAxis),thickness:4.8},
+  light:{name:'從洞內仰望',code:'SKY OPENING',note:'沿日照方向仰看山壁。淺色區域通向天空。三個點標出同一束平行光通往主晶的位置。',center:origin,dir:sun,span:[37,26],axis:sun,start:dot(origin,sun)-33,thickness:103},
+  top:{name:'湖面上方',code:'PLAN  /  XZ',note:'粉紅色為四十秒的鏡頭路徑。橘色虛線描出上方裂口的外緣，金線是日照方向。',center:[-3,0,51],dir:[0,-1,0],span:[92,121],axis:up,start:-12,thickness:16.4,route:true},
+  face:{name:'從入口看向晶島',code:'FRONT  /  XY',note:'正視圖沿日照方向斜切山壁，保留後方岩層。橘色是裂口斷面，金線為日照中心線的正面投影。',center:[-13,28,82],dir:north,span:[129,69],axis:sunAxis,start:dot(origin,sunAxis),thickness:5.2*sunAxis[2]},
+  side:{name:'沿湖岸側看',code:'SIDE  /  ZY',note:'左側是入口，右側是晶島。鏡頭先貼近水面前進，再沿晶柱升高回望湖面。',center:[0,24,53],dir:[-1,0,0],span:[121,65],axis:east,start:-3,thickness:14,route:true},
+  shell:{name:'完整洞殼',code:'FULL EXTENT',note:'這裡保留全部外殼，標記投影至外表。拖曳旋轉可查看天窗與洞頂的相對位置。',center:scene.bounds[0].map((x,i)=>(x+scene.bounds[1][i])/2),dir:unit([.12,-.62,.84]),span:[365,265],axis:up,start:-20,thickness:70,route:true},
+  camera:{name:'片中視角',code:'CAMERA  /  16:9',note:'依照原鏡頭位置、朝向和視野角顯示簡化幾何。用下方時間軸查看鏡頭移動時的洞口輪廓。',center:[0,0,0],dir:north,span:[1,1],axis:up,start:-10,thickness:80}
+}
+function init(){
+  if(!gl)throw Error('WebGL 2')
+  program=gl.createProgram()
+  for(const [type,source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
+    const shader=gl.createShader(type)
+    gl.shaderSource(shader,source);gl.compileShader(shader)
+    if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader))
+    gl.attachShader(program,shader)
+  }
+  gl.linkProgram(program)
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
+  gl.useProgram(program)
+  for(const key of ['center','axisX','axisY','axisZ','scale','cut','range','camera','visible','cap'])locations[key]=gl.getUniformLocation(program,key)
+  const verts=new Int16Array(bytes(scene.verts).buffer)
+
+  const data=bytes(scene.indices),indices=new Uint32Array(scene.count)
+  let prev=0,pt=0
+  for(let i=0;i<indices.length;i++){
+    let b,n=0,shift=0
+    do{b=data[pt++];n|=(b&127)<<shift;shift+=7}while(b>=128)
+    prev+=(n>>>1)^-(n&1)
+    if(prev<0||prev*4>=verts.length)throw Error('Invalid index')
+    indices[i]=prev
+  }
+  if(pt!==data.length)throw Error('Invalid mesh')
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
+  gl.bufferData(gl.ARRAY_BUFFER,verts,gl.STATIC_DRAW)
+  gl.enableVertexAttribArray(0)
+  gl.vertexAttribPointer(0,4,gl.SHORT,false,8,0)
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer())
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW)
+  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL)
+}
+let pending=false,scale=1,yaw,pitch,center,ratio,u,v,w,W,H
+function redraw(){
+  if(pending)return
+  pending=true
+  requestAnimationFrame(()=>{pending=false;render()})
+}
+const checked=id=>$(id).checked
+// 只計算觀察者與近切面之間的交點。封閉體每穿過一次就反轉一位，
+// 奇數交點代表切面落在實心內部。移動、旋轉後仍以目前的方向計算。
+function sectionCap([first,count],kind){
+  gl.clear(gl.STENCIL_BUFFER_BIT)
+  gl.stencilFunc(gl.ALWAYS,1,1)
+  gl.stencilOp(gl.KEEP,gl.KEEP,gl.INVERT)
+  gl.colorMask(false,false,false,false)
+  gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_INT,first*4)
+  gl.colorMask(true,true,true,true)
+  gl.stencilFunc(gl.EQUAL,1,1)
+  gl.stencilOp(gl.KEEP,gl.KEEP,gl.KEEP)
+  gl.uniform1i(locations.cap,kind)
+  gl.drawArrays(gl.TRIANGLES,0,3)
+  gl.uniform1i(locations.cap,0)
+}
+function cutSolids(range){
+  const side=dot(w,selection.axis)
+  if(Math.abs(side)<.001||!gl.getContextAttributes().stencil)return
+  if(side>0)gl.uniform2f(locations.range,-500,range[0])
+  else gl.uniform2f(locations.range,range[1],500)
+  gl.enable(gl.STENCIL_TEST)
+  gl.disable(gl.DEPTH_TEST)
+  if(checked('rimRock')&&checked('stone')&&checked('hillside'))sectionCap(scene.roof,1)
+  if(checked('gems'))sectionCap(scene.crystal,2)
+  gl.disable(gl.STENCIL_TEST)
+  gl.enable(gl.DEPTH_TEST)
+}
+function render(){
+  const f=+$('time').value,cam=camera(f),pov=mode==='camera'
+  W=$('geo').clientWidth;H=$('geo').clientHeight
+  const density=Math.min(2,devicePixelRatio,2700/Math.max(W,H))
+  const dw=Math.round(W*density),dh=Math.round(H*density)
+  for(const el of [$('geo'),$('overlay')]){
+    if(el.width!==dw)el.width=dw
+    if(el.height!==dh)el.height=dh
+  }
+  let eye
+  if(pov){u=cam.u;v=cam.v;w=cam.w;eye=cam.eye}
+  else{
+    u=[Math.cos(yaw),0,-Math.sin(yaw)]
+    w=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)]
+    v=cross(w,u);eye=center
+  }
+  ratio=scale*Math.min(W/selection.span[0],H/selection.span[1])
+  const width=Math.min(dw,dh*16/9),height=width*9/16
+  const clip=checked('clip')&&!pov,low=selection.start+Number($('shift').value)
+  const range=outside?[-500,500]:clip?[low,low+Number($('width').value)]:[-500,500]
+  if(pov)gl.viewport((dw-width)/2,(dh-height)/2,width,height)
+  else gl.viewport(0,0,dw,dh)
+  if(mode==='light'&&!outside)gl.clearColor(1,.891,.63,1)
+  else gl.clearColor(.05,.093,.11,1)
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+  for(const [key,a] of Object.entries({center:eye,axisX:u,axisY:v,axisZ:w,cut:selection.axis}))gl.uniform3fv(locations[key],a)
+  gl.uniform2f(locations.range,...range)
+  gl.uniform2f(locations.scale,...(pov?[1/cam.tan,16/(9*cam.tan)]:[2*ratio/W,2*ratio/H]))
+  gl.uniform1i(locations.camera,pov?1:0)
+  gl.uniform4iv(locations.visible,['stone','rimRock','hillside','gems'].map(k=>+checked(k)))
+  gl.drawElements(gl.TRIANGLES,scene.count,gl.UNSIGNED_INT,0)
+  if(clip&&!outside&&['cut','face','side'].includes(mode))cutSolids(range)
+  ctx.setTransform(density,0,0,density,0,0)
+  ctx.clearRect(0,0,W,H)
+  if(pov){
+    ctx.strokeStyle='#8cbcb477'
+    ctx.strokeRect((dw-width)/(2*density),(dh-height)/(2*density),width/density,height/density)
+  }else annotate(cam)
+  $('frame').textContent=(f/60).toFixed(2)+' s  ·  F '+String(f).padStart(4,'0')
+  $('scale').textContent=pov?'16 : 9  /  '+(Math.atan(cam.tan)*360/Math.PI).toFixed(1)+'°':(W/ratio).toFixed(1)+' × '+(H/ratio).toFixed(1)+' m'
+  $('offset').textContent=(Number($('shift').value)>0?'+':'')+Number($('shift').value).toFixed(1)+' m'
+  $('size').textContent=round(Number($('width').value))
+  $('badge').textContent=outside?'FROM ABOVE':selection.code
+}
+function annotate(cam){
+  const point=p=>[W/2+dot(sum(p,center,-1),u)*ratio,H/2-dot(sum(p,center,-1),v)*ratio]
+  function path(points,color,thick,dashed=false){
+    ctx.save()
+    ctx.beginPath()
+    points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y))
+    if(dashed)ctx.setLineDash([6,5])
+    ctx.lineJoin='round'
+    ctx.strokeStyle='#051017bd';ctx.lineWidth=thick+2.5;ctx.stroke()
+    ctx.strokeStyle=color;ctx.lineWidth=thick;ctx.stroke();ctx.restore()
+  }
+  function dotAt(p,color,r=4){
+    ctx.beginPath();ctx.arc(...p,r,0,Math.PI*2)
+    ctx.strokeStyle='#0a1419';ctx.lineWidth=3;ctx.stroke()
+    ctx.fillStyle=color;ctx.fill()
+  }
+  const small=W<550
+  function note(p,color,str,x,y){
+    const q=point(p)
+    if(q[0]<0||q[0]>W||q[1]<0||q[1]>H)return
+    if(small){x*=.55;y*=.74}
+    ctx.font=(small?'12':'14')+'px "PingFang TC",system-ui'
+    const width=ctx.measureText(str).width+14
+    const left=clamp(q[0]+x-(x<0?width:0),5,W-width-5),top=clamp(q[1]+y-12,5,H-29)
+    path([q,[clamp(q[0],left,left+width),top+12]],color,1.3)
+    ctx.fillStyle='#091316eb';ctx.fillRect(left,top,width,24)
+    ctx.fillStyle=color;ctx.textBaseline='middle';ctx.fillText(str,left+7,top+12)
+    dotAt(q,color,3)
+  }
+  if(checked('route')){
+    const trackLine=[]
+    for(let i=0;i<2400;i+=4)trackLine.push(point(camera(i).eye))
+    trackLine.push(point(camera(2399).eye))
+    path(trackLine,rose,2)
+    for(let i=600;i<2400;i+=300)dotAt(trackLine[i/4],rose,2.5)
+    const end=point(cam.eye)
+    const len=clamp(64/ratio,1,21)
+    const target=sum(cam.eye,cam.w,len)
+    path([point(sum(target,cam.u,len*cam.tan)),end,point(sum(target,cam.u,-len*cam.tan))],rose,1.2,true)
+    dotAt(end,rose,5)
+  }
+  if(checked('labels')){
+    if(mode==='top'||mode==='shell')path([...ring,ring[0]].map(point),'#ff9a64',1.7,true)
+    if(mode==='light'){
+      note(paths[0][1],sunny,'中心',49,39)
+      note(paths[1][1],mint,'中段',-51,25)
+      note(paths[2][1],mint,'上段',-52,-32)
+    }else if(mode==='cut'||mode==='face'){
+      const i=mode==='cut'?selected:0
+      const [start,hit]=paths[i].map(point)
+      path([start,hit],sunny,2.15)
+      const a=Math.atan2(hit[1]-start[1],hit[0]-start[0])
+      const wing=t=>[hit[0]-Math.cos(a+t)*12,hit[1]-Math.sin(a+t)*12]
+      path([wing(.45),hit,wing(-.45)],sunny,1.8)
+      note(paths[i][0],sunny,'洞外日光',58,-21)
+      if(mode==='cut'){
+        note(paths[i][1],mint,['直射落點','中段晶稜','上段晶稜'][i],47,-26)
+      }else note(sum(base,sum(tip,base,-1),.66),mint,'主晶',62,-15)
+    }else if(mode==='top'||mode==='shell'){
+      path([point(origin),point(paths[0][1])],sunny,1.8)
+      note(base,mint,'晶島',53,-25)
+      note(origin,'#ffac7b','洞口',54,-39)
+      if(checked('route'))note(camera(0).eye,rose,'入口',45,-11)
+    }else if(mode==='side'){
+      note(sum(base,sum(tip,base,-1),.6),mint,'主晶',59,-20)
+      if(checked('route'))note(camera(2399).eye,rose,'終點',-34,-12)
+    }
+  }
+  const metres=[.25,.5,1,2,5,10,20,50,100,200,500].filter(n=>n*ratio<W*.2).pop()||.1
+  ctx.fillStyle='#0a1519cf';ctx.fillRect(12,H-51,Math.max(55,metres*ratio+20),40)
+  ctx.fillStyle='#e2efec';ctx.font='12px Menlo,monospace';ctx.textBaseline='alphabetic'
+  ctx.fillText(metres+' m',22,H-31)
+  ctx.fillRect(22,H-24,metres*ratio,2)
+}
+function setView(key,back=false){
+  mode=key;selection=modes[key];outside=back
+  if(key==='cut')selection={...selection,start:dot(paths[selected][1],sunAxis),thickness:selected?1:selection.thickness}
+  $('rays').hidden=key!=='cut'
+  for(const el of document.querySelectorAll('[data-ray]'))el.setAttribute('aria-pressed',String(+el.dataset.ray===selected))
+  const {name,note,thickness}=selection
+  const dir=back?sun.map(x=>-x):selection.dir
+  const pov=mode==='camera'
+  center=selection.center.slice();scale=1
+  yaw=Math.atan2(dir[0],dir[2]);pitch=Math.asin(clamp(dir[1],-1,1))
+  $('index').textContent='0'+(Object.keys(modes).indexOf(key)+1)+'    /    '+selection.code
+  $('title').textContent=back?'從山壁外看主晶':name
+  $('explain').textContent=back?'沿日光方向從洞外看下去。青色的晶面能直接接到日光。左右與仰視時相反，三個標記落在同一組位置。':note
+  $('clip').checked=key!=='shell'&&!pov
+  $('shift').value=0;$('width').value=thickness
+  $('slicing').hidden=pov||back
+  $('slab').hidden=!checked('clip')
+  $('zoom').hidden=pov
+  $('scene').classList.toggle('camera',pov)
+  $('route').checked=!!selection.route
+  for(const k of ['labels','route'])$(k).disabled=pov
+  $('help').textContent=pov?'使用時間軸或方向鍵查看鏡頭位置。':'拖曳旋轉　Shift 拖曳平移　滾輪或雙指縮放'
+  $('solo').textContent=back?'回到洞內仰望':'沿日光看主晶'
+  $('solo').setAttribute('aria-pressed',String(back))
+  for(const btn of document.querySelectorAll('nav [data-mode]'))btn.setAttribute('aria-pressed',String(btn.dataset.mode===mode))
+  const facts=mode==='camera'||mode==='top'||mode==='side'||mode==='shell'?
+    [['場景寬度',round(scene.bounds[1][0]-scene.bounds[0][0])],['場景高度',round(scene.bounds[1][1]-scene.bounds[0][1])],['場景縱深',round(scene.bounds[1][2]-scene.bounds[0][2])]]:
+    [['裂口投影面積',scene.area.toFixed(1)+' m²'],['主晶投影受光比例',(scene.lit*100).toFixed(1)+'%'],['直接受光取樣',formatter.format(scene.exposed)+' / '+formatter.format(scene.samples)]]
+  if(key==='cut')facts.unshift(['光線到洞頂的最短距離',round(scene.gaps[selected])])
+  $('stats').replaceChildren(...facts.map(([key,value])=>{
+    const line=document.createElement('div'),tag=document.createElement('b')
+    line.className='facts';tag.textContent=value;line.append(key,tag);return line
+  }))
+  redraw()
+}
+function turn(dx,dy){
+  yaw-=dx*.007;pitch=clamp(pitch+dy*.007,-Math.PI/2,Math.PI/2)
+  redraw()
+}
+function pan(dx,dy){
+  center=sum(sum(center,u,-dx/ratio),v,dy/ratio)
+  redraw()
+}
+function zoom(k){
+  if(mode==='camera')return
+  scale=clamp(scale*k,.25,18);redraw()
+}
+function scrub(f){
+  $('time').value=clamp(f,0,2399);redraw()
+}
+const geo=$('geo'),touches=new Map()
+function controls(){
+  for(const btn of document.querySelectorAll('[data-mode]'))btn.onclick=()=>setView(btn.dataset.mode)
+  for(const btn of document.querySelectorAll('[data-frame]'))btn.onclick=()=>scrub(+btn.dataset.frame)
+  $('reset').onclick=()=>{
+    for(const k of ['gems','stone','hillside','rimRock','labels'])$(k).checked=true
+    setView(mode)
+  }
+  for(const btn of document.querySelectorAll('[data-ray]'))btn.onclick=()=>{
+    selected=+btn.dataset.ray
+    for(const k of ['stone','hillside','rimRock','gems','labels'])$(k).checked=true
+    setView('cut')
+  }
+  $('solo').onclick=()=>{for(const k of ['stone','hillside','rimRock','gems','labels'])$(k).checked=true;setView('light',!outside)}
+  $('plus').onclick=()=>zoom(1.25);$('minus').onclick=()=>zoom(.8)
+  for(const input of document.querySelectorAll('input'))input.oninput=()=>{
+    $('slab').hidden=!checked('clip')
+    if(input.id==='time'&&!checked('route')&&mode!=='camera')$('route').checked=true
+    redraw()
+  }
+  geo.ondblclick=()=>$('reset').click()
+  geo.oncontextmenu=event=>event.preventDefault()
+  geo.addEventListener('wheel',e=>{
+    if(mode==='camera')return
+    e.preventDefault()
+    zoom(Math.exp(-clamp(e.deltaY,-160,160)*.004))
+  },{passive:false})
+  geo.onpointerdown=e=>{
+    if(mode==='camera')return
+    geo.focus({preventScroll:true})
+    geo.setPointerCapture(e.pointerId)
+    touches.set(e.pointerId,[e.clientX,e.clientY])
+  }
+  geo.onpointermove=e=>{
+    const old=touches.get(e.pointerId)
+    if(!old||mode==='camera')return
+    const point=[e.clientX,e.clientY],dx=point[0]-old[0],dy=point[1]-old[1]
+    if(touches.size===2){
+      const other=Array.from(touches.values()).find(p=>p!==old)
+      zoom(Math.max(.1,dist(point,other))/Math.max(.1,dist(old,other)))
+      pan(dx/2,dy/2)
+    }else if(e.shiftKey||e.buttons===2)pan(dx,dy)
+    else turn(dx,dy)
+    touches.set(e.pointerId,point)
+  }
+  geo.onpointercancel=geo.onlostpointercapture=geo.onpointerup=e=>touches.delete(e.pointerId)
+  document.addEventListener('keydown',e=>{
+    if(e.altKey||e.metaKey||e.ctrlKey||e.target.tagName==='INPUT')return
+    if(/^[1-7]$/.test(e.key))setView(Object.keys(modes)[+e.key-1])
+    else if(e.key==='r'||e.key==='R')$('reset').click()
+    else if(e.key==='+'||e.key==='=')zoom(1.25)
+    else if(e.key==='-')zoom(.8)
+    else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+      const forward=e.key==='ArrowRight'?1:-1
+      if(mode==='camera')scrub(Number($('time').value)+forward*(e.shiftKey?60:1))
+      else turn(10*forward,0)
+    }else if(mode!=='camera'&&(e.key==='ArrowDown'||e.key==='ArrowUp'))turn(0,e.key==='ArrowDown'?10:-10)
+    else return
+    e.preventDefault()
+  })
+  new ResizeObserver(redraw).observe($('scene'))
+  geo.addEventListener('webglcontextlost',e=>{e.preventDefault();$('help').textContent='顯示暫停，正在等待 WebGL 恢復。'})
+  geo.addEventListener('webglcontextrestored',()=>{init();setView(mode)})
+}
+function fromLocation(){
+  const stamp=location.hash.slice(1)
+  if(/^\d{1,4}$/.test(stamp)&&+stamp<=+$('time').max){
+    setView('camera')
+    scrub(+stamp)
+  }else setView('cut')
+}
+try{
+  init();fromLocation();controls()
+  addEventListener('hashchange',fromLocation)
+}catch(error){
+  console.error(error)
+  $('fallback').hidden=false
+  $('help').textContent='無法啟動 WebGL 2，請由頁首開啟完整的三視圖與剖面圖。'
+  for(const input of document.querySelectorAll('button,input'))input.disabled=true
+  $('title').textContent='靜態檢視'
+}
+</script>
+</html>

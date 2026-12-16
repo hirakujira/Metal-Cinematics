@@ -1,6 +1,6 @@
 #!/bin/zsh
 set -euo pipefail
-cd "${0:A:h:h}"
+cd "${0:A:h:h:h}"
 zmodload zsh/stat
 mkdir -p output work
 

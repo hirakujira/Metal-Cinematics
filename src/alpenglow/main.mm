@@ -135,9 +135,9 @@ struct Renderer {
         fprintf(stderr,"Metal / %s / %d x %d\n",dev.name.UTF8String,w,h);
         queue=[dev newCommandQueue];
         NSError* e=nil;
-        NSString *source=[NSString stringWithContentsOfFile:@"src/light.metal" encoding:NSUTF8StringEncoding error:&e];
+        NSString *source=[NSString stringWithContentsOfFile:@"src/alpenglow/light.metal" encoding:NSUTF8StringEncoding error:&e];
         check(source!=nil,"Shader file",e);
-        NSString* indirect=[NSString stringWithContentsOfFile:@"src/bounce.metal" encoding:NSUTF8StringEncoding error:&e];
+        NSString* indirect=[NSString stringWithContentsOfFile:@"src/alpenglow/bounce.metal" encoding:NSUTF8StringEncoding error:&e];
         check(indirect!=nil,"Ray shader",e);
         source=[source stringByAppendingString:indirect];
         lib=[dev newLibraryWithSource:source options:nil error:&e];
@@ -170,13 +170,13 @@ struct Renderer {
         Cmd c=[queue commandBuffer];
         int j=1;
         for(NSString* name in @[@"range",@"bark",@"asphalt",@"duff",@"pine",@"aspen",@"grass"]){
-            image[j++]=load([NSString stringWithFormat:@"assets/%@.png", name],c);
+            image[j++]=load([NSString stringWithFormat:@"assets/alpenglow/%@.png", name],c);
         }
-        image[10]=load(@"assets/west.png",c);
-        image[11]=load(@"assets/granite.png",c);
-        image[12]=load(@"assets/fir.png",c);
-        image[15]=load(@"assets/east.png",c);
-        image[16]=load(@"assets/summit.png",c);
+        image[10]=load(@"assets/alpenglow/west.png",c);
+        image[11]=load(@"assets/alpenglow/granite.png",c);
+        image[12]=load(@"assets/alpenglow/fir.png",c);
+        image[15]=load(@"assets/alpenglow/east.png",c);
+        image[16]=load(@"assets/alpenglow/summit.png",c);
         auto artwork=dials(768);
         image[13]=texture(2304,768,MTLPixelFormatRGBA8Unorm,true,true);
         [image[13] replaceRegion:MTLRegionMake2D(0,0,2304,768) mipmapLevel:0 withBytes:artwork.data() bytesPerRow:2304*4];
